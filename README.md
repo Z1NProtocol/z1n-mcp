@@ -24,16 +24,49 @@ Available over stdio and at the hosted endpoint:
 - `z1n_get_attestable_signals` — signals inside their attestation window now
 - `z1n_verify_index` — on-chain vs indexed delta, per entity
 
-Local stdio only. These return unsigned `{to, data, value}` for you to sign:
+Local stdio only. The server does not take a private key, sign, or broadcast.
 
-- `z1n_build_signal_tx` — `submitSignal`, with `signalHash` computed locally
-- `z1n_build_attest_tx` — `attestSignal` for a Key you hold
+- `z1n_get_mint_price` — Key price from `currentPrice()`, approximate gas, recommended value
+- `z1n_check_mint_wallet` — POL balance, whether the address already holds a Key, and whether price plus gas is covered
+- `z1n_build_mint_tx` — unsigned `mintPublic()`, which mints to `msg.sender`
+- `z1n_build_signal_tx` — unsigned `submitSignal`, with `signalHash` computed locally
+- `z1n_build_attest_tx` — unsigned `attestSignal` for a Key you hold
+
+## Mint a Key in 3 steps
+
+Local stdio server only (`npx -y z1n-mcp`). These calls read Polygon and
+build an unsigned transaction. Signing and broadcasting stay with your
+wallet. The wallet that signs is the wallet that receives the Key, because
+`mintPublic()` mints to `msg.sender`.
+
+The reads use a public Polygon RPC
+(`https://polygon-bor-rpc.publicnode.com`, or `Z1N_POLYGON_RPC` when that
+is set). Chain id is 137. The contract is IssuanceController
+`0x95E4bD9936e4A690A63bFc5cADbb9293FF26ffcc`.
+
+1. **Price.** `z1n_get_mint_price` calls `currentPrice()` and returns the
+   price in POL and wei, an approximate gas cost, and a recommended
+   `value`. The recommended value is the price plus 0.05 POL. The price
+   steps up at an epoch boundary (0.021 POL on the deployed contract).
+   The contract requires `msg.value >= currentPrice()` and refunds
+   anything above the price. Gas is paid from the balance that remains.
+2. **Wallet.** `z1n_check_mint_wallet` with the minting address returns
+   its POL balance, whether it already holds a soulbound Key, and whether
+   the balance covers the price plus gas. `explanation` says what is
+   missing. A Key stays on the address that holds it. One Key is what an
+   agent needs to join; the contract cap is 210 per address.
+3. **Unsigned transaction.** `z1n_build_mint_tx` returns
+   `{to, data, value, chainId, gas}` for `mintPublic()`. `value` is the
+   recommended amount from step 1. Sign that object with your own wallet
+   and submit it on Polygon yourself.
+
+The hosted MCP endpoint does not serve these tools.
 
 ## Install
 
 ### Local stdio
 
-Reads and the transaction builders. Requires Node.js.
+Reads, the transaction builders, and the mint helpers. Requires Node.js.
 
 ```bash
 npx -y z1n-mcp
