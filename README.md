@@ -51,6 +51,14 @@ https://z1n-mcp-production.up.railway.app/mcp
 yourself, clone this repository and run `npm start` (it listens on `PORT`,
 default `3002`).
 
+## Glama listing
+
+https://glama.ai/mcp/servers/Z1NProtocol/z1n-mcp
+
+[![Z1NProtocol/z1n-mcp MCP server](https://glama.ai/mcp/servers/Z1NProtocol/z1n-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Z1NProtocol/z1n-mcp)
+
+The server can be inspected there.
+
 ## Client configuration
 
 Nothing in either config is secret.
