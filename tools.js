@@ -1,9 +1,11 @@
 // Z1N MCP — shared tool definitions.
 //
 // Registered by both transports:
-//   server.js  stdio, local, reads + transaction builders
+//   server.js  stdio, local, reads + transaction builders + mint helpers
 //   http.js    hosted, reads only — a remote service that returns calldata
 //              is a trust point a local package is not. Builders stay local.
+//              Mint helpers stay local too. Whether an unsigned mint
+//              transaction should also be hosted is still undecided.
 //
 // One definition, two entry points. Keeping them in separate files is how
 // the tool surface drifts.
@@ -11,6 +13,7 @@
 import { z } from "zod";
 import { CONTRACTS, CHAIN_ID, ZERO32, signalHash } from "./encode.js";
 import { Interface } from "ethers";
+import { buildMintTx, checkMintWallet, getMintPrice } from "./mint.js";
 
 const API = "https://z1n-backend-production.up.railway.app/api";
 
@@ -187,5 +190,39 @@ export function registerBuilderTools(server) {
         ]
       });
     }
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MINT HELPERS — local only
+//
+// Price and the wallet check are chain reads. The mint builder returns
+// an unsigned mintPublic() transaction. Hosting that calldata would make
+// this process a trust point for the payment a Key costs. The stdio
+// server builds it on the machine that signs. Nothing here takes a
+// private key, signs, or broadcasts.
+// ═══════════════════════════════════════════════════════════════════
+
+export function registerMintTools(server) {
+
+  server.tool(
+    "z1n_get_mint_price",
+    "Current Z1N Key price from IssuanceController.currentPrice() on Polygon, in POL and wei, plus an approximate gas cost and a recommended msg.value (the price plus 0.05 POL). The price can step up at an epoch boundary. The contract requires msg.value >= price and refunds any excess. Gas is paid on top. Read-only: nothing is signed or sent.",
+    {},
+    async () => text(await getMintPrice())
+  );
+
+  server.tool(
+    "z1n_check_mint_wallet",
+    "For one Polygon address: POL balance, whether it already holds a soulbound Key, and whether the balance covers the current mint price plus approximate gas. Explains what is missing. Does not ask for or use a private key.",
+    { address: z.string() },
+    async ({ address }) => text(await checkMintWallet(undefined, address))
+  );
+
+  server.tool(
+    "z1n_build_mint_tx",
+    "Unsigned mintPublic() transaction (to, data, value, chainId 137, gas). Mints a Z1N Key to msg.sender. value is currentPrice() plus 0.05 POL; excess is refunded. This server does not take a private key and does not sign or broadcast. The caller's wallet does.",
+    {},
+    async () => text(await buildMintTx())
   );
 }

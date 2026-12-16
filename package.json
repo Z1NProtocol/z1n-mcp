@@ -1,9 +1,10 @@
 {
   "name": "z1n-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "mcpName": "io.github.Z1NProtocol/z1n-mcp",
   "scripts": {
-    "start": "node http.js"
+    "start": "node http.js",
+    "test": "node --test"
   },
   "keywords": [
     "mcp",
@@ -35,6 +36,7 @@
     "server.js",
     "http.js",
     "tools.js",
+    "mint.js",
     "encode.js",
     "README.md",
     "LICENSE"

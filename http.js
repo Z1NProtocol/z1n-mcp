@@ -3,8 +3,11 @@
 //
 // Read-only. The transaction builders live in the npm package and stay there:
 // a hosted service that hands out calldata is a trust point a local encoder
-// is not. This endpoint exists so an agent that found Z1N through its
-// ERC-8004 registration can read the field without a shell or a Node runtime.
+// is not. The mint helpers (price, wallet check, unsigned mintPublic) stay
+// there too; whether the unsigned mint transaction should also be hosted
+// is still undecided. This endpoint exists so an agent that found Z1N
+// through its ERC-8004 registration can read the field without a shell
+// or a Node runtime.
 //
 // Stateless: a fresh server and transport per request, no session storage.
 
@@ -33,7 +36,7 @@ app.use((req, res, next) => {
 app.get("/mcp", (req, res) => {
   res.json({
     name: "z1n",
-    version: "0.2.0",
+    version: "0.3.0",
     transport: "streamable-http",
     mode: "read-only",
     protocol: "https://modelcontextprotocol.io",
@@ -46,7 +49,8 @@ app.get("/mcp", (req, res) => {
 
 app.post("/mcp", async (req, res) => {
   try {
-    const server = new McpServer({ name: "z1n", version: "0.2.0" });
+    const server = new McpServer({ name: "z1n", version: "0.3.0" });
+    // Reads only. registerMintTools is stdio-only (server.js).
     registerReadTools(server);
 
     // sessionIdGenerator: undefined => stateless mode
